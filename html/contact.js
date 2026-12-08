@@ -12,10 +12,10 @@ const router       = require('express').Router();
 const { body }     = require('express-validator');
 const rateLimit    = require('express-rate-limit');
 
-const validate     = require('../middleware/validate');
-const asyncHandler = require('../utils/asyncHandler');
-const ApiError     = require('../utils/ApiError');
-const logger       = require('../config/logger');
+const validate     = require('./validate');
+const asyncHandler = require('./asyncHandler');
+const ApiError     = require('./ApiError');
+const logger       = require('./logger');
 
 /* In-memory visit counter (replace with DB in production) */
 const visitCounts = {};
