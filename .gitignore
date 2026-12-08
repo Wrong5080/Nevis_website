@@ -1,0 +1,13 @@
+# Environment files and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+**/I.env
+!.env.example
+**/env.example
+
+# Dependencies and generated files
+node_modules/
+npm-debug.log*
+.DS_Store
