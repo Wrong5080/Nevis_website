@@ -169,7 +169,8 @@ router.post(
       user.resetTokenExpiry = Date.now() + 15 * 60 * 1000; // 15 min
       await user.save();
 
-      const link = `${process.env.SITE_URL || "http://localhost:5500"}/reset-password.html?token=${token}`;
+      const siteUrl = process.env.SITE_URL || `${req.protocol}://${req.get("host")}`;
+      const link = `${siteUrl}/reset-password.html?token=${token}`;
       await createTransporter().sendMail({
         from:    `"NEVIS" <${process.env.EMAIL_USER}>`,
         to:      user.email,
