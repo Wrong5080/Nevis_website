@@ -95,19 +95,29 @@ const allowedOrigins = (
   .map((s) => s.trim())
   .filter(Boolean);
 
-app.use(
+app.use((req, res, next) => {
+  const requestOrigin = req.get("Origin");
+  let sameOrigin = false;
+  if (requestOrigin) {
+    try {
+      sameOrigin = new URL(requestOrigin).host.toLowerCase() === req.get("host").toLowerCase();
+    } catch {}
+  }
+
   cors({
     origin: (origin, cb) => {
-      // Allow requests with no origin (mobile apps, curl, Postman)
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      // Allow same-origin production requests and explicitly approved external origins.
+      if (!origin || allowedOrigins.includes(origin) || (sameOrigin && origin === requestOrigin)) {
+        return cb(null, true);
+      }
       logger.warn("CORS blocked", { origin });
       cb(new Error(`CORS policy does not allow origin: ${origin}`));
     },
     credentials: true,
-    methods:     ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
-  })
-);
+  })(req, res, next);
+});
 
 /* ══════════════════════════════════════════════════════════
    BODY PARSING & SANITIZATION
