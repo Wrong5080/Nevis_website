@@ -41,14 +41,14 @@ const mongoSanitize     = require("express-mongo-sanitize");
 const hpp               = require("hpp");
 const path              = require("path");
 
-const logger            = require("./config/logger");
-const { connectDB, disconnectDB } = require("./config/database");
-const { globalLimiter } = require("./middleware/rateLimiter");
-const requestId         = require("./middleware/requestId");
-const errorHandler      = require("./middleware/errorHandler");
+const logger            = require("./logger");
+const { connectDB, disconnectDB } = require("./database");
+const { globalLimiter } = require("./rateLimiter");
+const requestId         = require("./requestId");
+const errorHandler      = require("./errorHandler");
 
-const authRoutes        = require("./routes/auth");
-const contactRoutes     = require("./routes/contact");
+const authRoutes        = require("./routes_auth");
+const contactRoutes     = require("./contact");
 
 const app = express();
 
@@ -146,7 +146,7 @@ app.use(globalLimiter);
 /* ══════════════════════════════════════════════════════════
    STATIC FILES
 ══════════════════════════════════════════════════════════ */
-app.use(express.static(path.join(__dirname, "public"), {
+app.use(express.static(__dirname, {
   maxAge: process.env.NODE_ENV === "production" ? "1d" : 0,
 }));
 
@@ -172,7 +172,7 @@ app.get("/api/health", (req, res) => {
 
 /* ── SPA fallback: serve home.html for any unknown GET ── */
 app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "home.html"));
+  res.sendFile(path.join(__dirname, "welcome.html"));
 });
 
 /* ══════════════════════════════════════════════════════════
