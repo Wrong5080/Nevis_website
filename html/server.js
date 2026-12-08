@@ -217,6 +217,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+/* Serve the intended landing page at the domain root. */
+app.get("/", (req, res) => res.redirect(302, "/welcome.html"));
+
 /* Unknown routes must return a real 404, not silently show the welcome page. */
 app.get("*", (req, res) => {
   res.status(404).type("text/plain").send("Page not found");
