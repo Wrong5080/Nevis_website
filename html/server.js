@@ -60,6 +60,15 @@ app.set("trust proxy", 1);
 ══════════════════════════════════════════════════════════ */
 app.use(requestId);
 
+/* Normalize legacy links that still include the repository's html/ folder. */
+app.use((req, res, next) => {
+  if (req.path === "/html" || req.path.startsWith("/html/")) {
+    const target = req.originalUrl.replace(/^\/html(?=\/|$)/, "") || "/";
+    return res.redirect(308, target);
+  }
+  next();
+});
+
 /* ══════════════════════════════════════════════════════════
    SECURITY HEADERS  (Helmet)
 ══════════════════════════════════════════════════════════ */
@@ -206,9 +215,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-/* ── SPA fallback: serve home.html for any unknown GET ── */
+/* Unknown routes must return a real 404, not silently show the welcome page. */
 app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "welcome.html"));
+  res.status(404).type("text/plain").send("Page not found");
 });
 
 /* ══════════════════════════════════════════════════════════
