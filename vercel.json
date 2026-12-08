@@ -4,10 +4,6 @@
     "html": {
       "root": "html",
       "framework": "express"
-    },
-    "htmltwo": {
-      "root": "Nevis Website/html",
-      "framework": "express"
     }
   },
   "rewrites": []
