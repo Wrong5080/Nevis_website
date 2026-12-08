@@ -7,8 +7,8 @@
 ══════════════════════════════════════════════════════════ */
 
 const mongoose = require("mongoose");
-const logger   = require("../config/logger");
-const ApiError = require("../utils/ApiError");
+const logger   = require("./logger");
+const ApiError = require("./ApiError");
 
 const IS_DEV = process.env.NODE_ENV !== "production";
 
