@@ -8,7 +8,7 @@
    · All CTA/button text fully bilingual EN/AR
 ══════════════════════════════════════════════════════════ */
 
-const API = 'http://localhost:5000/api';
+const API = '/api';
 
 /* ═══════════════════════════════════════════════════════════════
    SOUND ENGINE — delegated to nv-sounds.js (window.NVS)
