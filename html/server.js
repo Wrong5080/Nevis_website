@@ -144,7 +144,7 @@ app.use(globalLimiter);
    STATIC FILES
 ══════════════════════════════════════════════════════════ */
 const PRIVATE_SOURCE_FILES = new Set([
-  "ApiError.js", "asyncHandler.js", "contact.js", "database.js",
+  "ApiError.js", "asyncHandler.js", "auth.js", "contact.js", "database.js",
   "emailService.js", "errorHandler.js", "logger.js", "middleware_auth.js",
   "models_User.js", "package.json", "rateLimiter.js", "requestId.js",
   "routes_auth.js", "server.js", "tokenService.js", "validate.js",
