@@ -23,13 +23,10 @@
 /* ── Load .env first ── */
 require("dotenv").config();
 
-/* ── Validate critical env vars at startup ── */
-const REQUIRED_ENV = ["MONGO_URI", "JWT_SECRET", "JWT_REFRESH_SECRET"];
-const missing      = REQUIRED_ENV.filter((k) => !process.env[k]);
-if (missing.length) {
-  console.error(`❌ Missing required environment variables: ${missing.join(", ")}`);
-  process.exit(1);
-}
+/* Database-backed authentication is enabled only when its secrets exist. */
+const AUTH_BACKEND_READY = Boolean(
+  process.env.MONGO_URI && process.env.JWT_SECRET && process.env.JWT_REFRESH_SECRET
+);
 
 const express           = require("express");
 const cors              = require("cors");
@@ -146,14 +143,43 @@ app.use(globalLimiter);
 /* ══════════════════════════════════════════════════════════
    STATIC FILES
 ══════════════════════════════════════════════════════════ */
+const PRIVATE_SOURCE_FILES = new Set([
+  "ApiError.js", "asyncHandler.js", "contact.js", "database.js",
+  "emailService.js", "errorHandler.js", "logger.js", "middleware_auth.js",
+  "models_User.js", "package.json", "rateLimiter.js", "requestId.js",
+  "routes_auth.js", "server.js", "tokenService.js", "validate.js",
+  "env.example", "BUG_FIXES.md", "README.md",
+]);
+
+app.use((req, res, next) => {
+  let pathname = req.path;
+  try { pathname = decodeURIComponent(pathname); } catch {}
+  const filename = path.basename(pathname);
+  if (PRIVATE_SOURCE_FILES.has(filename) || pathname.startsWith("/mnt/") || filename.endsWith(".md")) {
+    return res.sendStatus(404);
+  }
+  next();
+});
+
 app.use(express.static(__dirname, {
+  dotfiles: "deny",
+  index: false,
   maxAge: process.env.NODE_ENV === "production" ? "1d" : 0,
 }));
 
 /* ══════════════════════════════════════════════════════════
    API ROUTES
 ══════════════════════════════════════════════════════════ */
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", (req, res, next) => {
+  if (!AUTH_BACKEND_READY) {
+    return res.status(503).json({
+      success: false,
+      code: "AUTH_NOT_CONFIGURED",
+      message: "Authentication is temporarily unavailable because the server environment is not configured.",
+    });
+  }
+  next();
+}, authRoutes);
 app.use("/api/contact", contactRoutes);
 
 /* ── Health check ── */
@@ -161,7 +187,7 @@ app.get("/api/health", (req, res) => {
   const mongoose = require("mongoose");
   res.json({
     success:    true,
-    status:     "ok",
+    status:     mongoose.connection.readyState === 1 ? "ok" : "degraded",
     timestamp:  new Date().toISOString(),
     env:        process.env.NODE_ENV || "development",
     db:         mongoose.connection.readyState === 1 ? "connected" : "disconnected",
@@ -185,22 +211,25 @@ app.use(errorHandler);
 ══════════════════════════════════════════════════════════ */
 const PORT = parseInt(process.env.PORT, 10) || 5000;
 
-connectDB().then(() => {
+async function startServer() {
+  if (process.env.MONGO_URI) {
+    await connectDB();
+  } else {
+    logger.warn("MONGO_URI is missing; database-backed routes will remain unavailable");
+  }
+
   const server = app.listen(PORT, () => {
-    logger.info(`🚀 NeViS server v3.0 running on http://localhost:${PORT}`);
+    logger.info(`🚀 NeViS server v3.0 running on port ${PORT}`);
     logger.info(`   ENV: ${process.env.NODE_ENV || "development"}`);
   });
 
-  /* ── Graceful shutdown ── */
   async function shutdown(signal) {
     logger.info(`${signal} received — shutting down gracefully`);
     server.close(async () => {
-      await disconnectDB();
+      if (process.env.MONGO_URI) await disconnectDB();
       logger.info("Server closed. Goodbye!");
       process.exit(0);
     });
-
-    // Force exit after 10s if graceful close stalls
     setTimeout(() => {
       logger.error("Forced exit after 10s timeout");
       process.exit(1);
@@ -208,5 +237,10 @@ connectDB().then(() => {
   }
 
   process.on("SIGTERM", () => shutdown("SIGTERM"));
-  process.on("SIGINT",  () => shutdown("SIGINT"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+}
+
+startServer().catch((err) => {
+  logger.error("Server startup failed", { error: err.message, stack: err.stack });
+  process.exit(1);
 });
