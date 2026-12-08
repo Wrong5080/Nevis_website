@@ -9,5 +9,6 @@
 
 # Dependencies and generated files
 node_modules/
+/netlify-public/
 npm-debug.log*
 .DS_Store
