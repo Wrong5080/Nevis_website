@@ -5,7 +5,7 @@
       "root": "html",
       "framework": "express"
     },
-    "html-2": {
+    "htmltwo": {
       "root": "Nevis Website/html",
       "framework": "express"
     }
