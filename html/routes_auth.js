@@ -4,8 +4,8 @@ const crypto     = require("crypto");
 const nodemailer = require("nodemailer");
 const { body, validationResult } = require("express-validator");
 const rateLimit  = require("express-rate-limit");
-const User       = require("../models/User");
-const { requireAuth } = require("../middleware/auth");
+const User       = require("./models_User");
+const { requireAuth } = require("./middleware_auth");
 
 /* ── Rate limiters ── */
 const authLimiter = rateLimit({
