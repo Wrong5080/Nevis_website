@@ -11,6 +11,7 @@
 const router       = require('express').Router();
 const { body }     = require('express-validator');
 const rateLimit    = require('express-rate-limit');
+const nodemailer   = require('nodemailer');
 
 const validate     = require('./validate');
 const asyncHandler = require('./asyncHandler');
@@ -55,8 +56,26 @@ router.post(
       requestId: req.id,
     });
 
-    /* In production: send via emailService.sendContactNotification(...) */
-    /* For now: log and acknowledge */
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      return res.status(503).json({
+        success: false,
+        code: 'CONTACT_NOT_CONFIGURED',
+        message: 'The contact service is temporarily unavailable.',
+      });
+    }
+
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+    });
+
+    await transporter.sendMail({
+      from: `"NEVIS Website" <${process.env.EMAIL_USER}>`,
+      to: process.env.EMAIL_USER,
+      replyTo: email,
+      subject: `New website message from ${name}`,
+      text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+    });
 
     res.status(200).json({
       success: true,
