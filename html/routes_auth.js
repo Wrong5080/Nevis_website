@@ -170,7 +170,7 @@ router.post(
       await user.save();
 
       const siteUrl = process.env.SITE_URL || `${req.protocol}://${req.get("host")}`;
-      const link = `${siteUrl}/reset-password.html?token=${token}`;
+      const link = `${siteUrl}/forgot-password.html?token=${token}`;
       await createTransporter().sendMail({
         from:    `"NEVIS" <${process.env.EMAIL_USER}>`,
         to:      user.email,
